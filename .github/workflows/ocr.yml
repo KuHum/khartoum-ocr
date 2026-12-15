@@ -1,0 +1,45 @@
+name: OCR PDF
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OCRmyPDF + language packs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ocrmypdf tesseract-ocr-eng tesseract-ocr-ara poppler-utils
+          ocrmypdf --version
+          tesseract --list-langs
+
+      - name: Redo OCR on all pages
+        run: |
+          ocrmypdf -l eng+ara --redo-ocr --jobs 2 --output-type pdf \
+            --progress input.pdf output.pdf
+          pdftotext -layout output.pdf output.txt
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: ocr-output
+          path: |
+            output.pdf
+            output.txt
+          compression-level: 0
+          retention-days: 90
+
+      - name: Summary
+        if: always()
+        run: |
+          echo "## OCR summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f output.pdf ]; then
+            ls -lh input.pdf output.pdf output.txt >> "$GITHUB_STEP_SUMMARY"
+            pdfinfo output.pdf | head -20 >> "$GITHUB_STEP_SUMMARY"
+          fi
