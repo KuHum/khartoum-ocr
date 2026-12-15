@@ -22,7 +22,7 @@ jobs:
       - name: Redo OCR on all pages
         run: |
           ocrmypdf -l eng+ara --redo-ocr --jobs 2 --output-type pdf \
-            --progress input.pdf output.pdf
+            --verbose 1 input.pdf output.pdf
           pdftotext -layout output.pdf output.txt
 
       - name: Upload results
